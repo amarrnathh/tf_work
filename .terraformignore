@@ -1,0 +1,21 @@
+# Files left out when Terraform uploads this folder for a remote run
+# (HCP Terraform, Terraform Enterprise, or the remote/cloud backend).
+
+.git/
+.terraform/
+.tflint.d/
+
+*.tfstate
+*.tfstate.*
+*.tfplan
+
+*.auto.tfvars
+secrets.tfvars
+
+modules/*/examples/
+
+crash.log
+crash.*.log
+.vscode/
+.idea/
+.DS_Store
