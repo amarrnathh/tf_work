@@ -55,7 +55,7 @@ output "storage_static_website_url" {
 
 output "storage_container_ids" {
   description = "Blob container IDs, keyed by container name."
-  value       = module.storage_account.container_ids
+  value       = { for name, container in azurerm_storage_container.storage : name => container.id }
 }
 
 output "private_endpoint_ips" {

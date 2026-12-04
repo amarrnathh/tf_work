@@ -27,9 +27,4 @@ module "storage_account" {
   location            = azurerm_resource_group.example.location
   resource_group_name = azurerm_resource_group.example.name
   replication_type    = "LRS"
-
-  containers = {
-    assets = {}
-    logs   = { metadata = { purpose = "application-logs" } }
-  }
 }

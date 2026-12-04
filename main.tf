@@ -88,8 +88,16 @@ module "storage_account" {
   allowed_ip_addresses                 = local.machine_ip_addresses
   blob_soft_delete_retention_days      = var.storage_soft_delete_retention_days
   container_soft_delete_retention_days = var.storage_soft_delete_retention_days
-  containers                           = { for name, container in var.storage_containers : name => { metadata = container.metadata } }
   tags                                 = local.tags
+}
+
+# Keyed by container name, so removing one container never recreates the others.
+resource "azurerm_storage_container" "storage" {
+  for_each = var.storage_containers
+
+  name                  = each.key
+  storage_account_id    = module.storage_account.id
+  container_access_type = "private"
 }
 
 # Private endpoints for Key Vault and Storage. The web app's endpoint is separate (further down)
@@ -130,8 +138,8 @@ resource "azurerm_role_assignment" "web_app_key_vault_secrets_user" {
 resource "azurerm_role_assignment" "web_app_storage_container" {
   for_each = local.web_app_container_roles
 
-  scope                = module.storage_account.container_ids[each.key]
-  role_definition_name = each.value
+  scope                = azurerm_storage_container.storage[each.value.container].id
+  role_definition_name = each.value.role
   principal_id         = module.web_app_identity.principal_id
   principal_type       = "ServicePrincipal"
 }

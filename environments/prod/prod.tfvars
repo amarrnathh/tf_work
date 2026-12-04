@@ -20,6 +20,12 @@ vnet_address_space                       = ["10.20.0.0/24"]
 app_subnet_address_prefixes              = ["10.20.0.0/26"]
 private_endpoint_subnet_address_prefixes = ["10.20.0.64/27"]
 
+# Container name = the web app's roles on it.
+storage_containers = {
+  assets = ["Storage Blob Data Reader"]
+  logs   = ["Storage Blob Data Contributor", "Storage Blob Delegator"]
+}
+
 app_service_plan_sku          = "P1v3"
 app_service_plan_worker_count = 2
 web_app_health_check_path     = "/health"

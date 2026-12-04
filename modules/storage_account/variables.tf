@@ -68,19 +68,6 @@ variable "container_soft_delete_retention_days" {
   }
 }
 
-variable "containers" {
-  description = "Private blob containers to create. The key is the container name (3 to 63 lowercase letters, numbers and hyphens)."
-  type = map(object({
-    metadata = optional(map(string), {})
-  }))
-  default = {}
-
-  validation {
-    condition     = alltrue([for name in keys(var.containers) : can(regex("^[a-z0-9](?:[a-z0-9]|-[a-z0-9]){2,62}$", name))])
-    error_message = "Container names must be 3 to 63 characters, lowercase letters, numbers and single hyphens, starting and ending with a letter or number."
-  }
-}
-
 variable "tags" {
   description = "Tags to add to the storage account."
   type        = map(string)

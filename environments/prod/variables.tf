@@ -57,6 +57,11 @@ variable "database_connection_string" {
   ephemeral   = true
 }
 
+variable "storage_containers" {
+  description = "Blob containers to create. The key is the container name, the value is the list of storage roles the web app gets on it."
+  type        = map(list(string))
+}
+
 # Optional: unset values (null) use the default in the shared platform code at the repo root.
 
 variable "location" {
@@ -166,14 +171,5 @@ variable "storage_static_website" {
     index_document     = optional(string)
     error_404_document = optional(string)
   })
-  default = null
-}
-
-variable "storage_containers" {
-  description = "Blob containers to create. The key is the container name. web_app_role is the storage role the web app gets on that container, or null for none. Leave unset to use the platform default."
-  type = map(object({
-    metadata     = optional(map(string))
-    web_app_role = optional(string)
-  }))
   default = null
 }

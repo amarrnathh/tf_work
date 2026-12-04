@@ -47,6 +47,24 @@ variable "database_connection_string" {
   ephemeral   = true
 }
 
+variable "storage_containers" {
+  description = "Blob containers to create. The key is the container name, the value is the list of storage roles the web app gets on it."
+  type        = map(list(string))
+
+  validation {
+    condition     = alltrue([for name in keys(var.storage_containers) : can(regex("^[a-z0-9](?:[a-z0-9]|-[a-z0-9]){2,62}$", name))])
+    error_message = "Container names must be 3 to 63 characters, lowercase letters, numbers and single hyphens, starting and ending with a letter or number."
+  }
+
+  validation {
+    condition = alltrue([
+      for role in flatten(values(var.storage_containers)) :
+      contains(["Storage Blob Data Reader", "Storage Blob Data Contributor", "Storage Blob Data Owner", "Storage Blob Delegator"], role)
+    ])
+    error_message = "Roles must be Storage Blob Data Reader, Storage Blob Data Contributor, Storage Blob Data Owner or Storage Blob Delegator."
+  }
+}
+
 # Optional inputs: defaults suit dev. nullable = false means passing null also uses the default,
 # so the environment folders can leave anything unset that their tfvars do not mention.
 
@@ -176,25 +194,4 @@ variable "storage_static_website" {
   })
   default  = {}
   nullable = false
-}
-
-variable "storage_containers" {
-  description = "Blob containers to create. The key is the container name. web_app_role is the storage role the web app gets on that container, or null for none."
-  type = map(object({
-    metadata     = optional(map(string), {})
-    web_app_role = optional(string)
-  }))
-  default = {
-    assets = { web_app_role = "Storage Blob Data Reader" }
-    logs   = { web_app_role = "Storage Blob Data Contributor" }
-  }
-  nullable = false
-
-  validation {
-    condition = alltrue([
-      for container in values(var.storage_containers) :
-      container.web_app_role == null || contains(["Storage Blob Data Reader", "Storage Blob Data Contributor"], container.web_app_role)
-    ])
-    error_message = "web_app_role must be null, Storage Blob Data Reader or Storage Blob Data Contributor."
-  }
 }

@@ -84,8 +84,10 @@ locals {
     },
   )
 
-  web_app_container_roles = {
-    for name, container in var.storage_containers : name => container.web_app_role
-    if container.web_app_role != null
-  }
+  # One entry per container and role, for example "logs-Storage Blob Delegator".
+  web_app_container_roles = merge([
+    for container, roles in var.storage_containers : {
+      for role in roles : "${container}-${role}" => { container = container, role = role }
+    }
+  ]...)
 }

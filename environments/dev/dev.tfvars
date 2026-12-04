@@ -19,6 +19,12 @@ vnet_address_space                       = ["10.10.0.0/24"]
 app_subnet_address_prefixes              = ["10.10.0.0/26"]
 private_endpoint_subnet_address_prefixes = ["10.10.0.64/27"]
 
+# Container name = the web app's roles on it.
+storage_containers = {
+  assets = ["Storage Blob Data Reader"]
+  logs   = ["Storage Blob Data Contributor", "Storage Blob Delegator"]
+}
+
 # Dummy value so dev runs as-is. For a real secret, delete this line and export
 # TF_VAR_database_connection_string instead (a value here would override it).
 database_connection_string = "Server=tcp:sql-dummy-dev.database.windows.net,1433;Database=appdb;User ID=appuser;Password=REPLACE_ME;Encrypt=True;"
