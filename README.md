@@ -1,60 +1,60 @@
-# tf_work
 
-Terraform for a private web app platform on Azure (South India), with dev and prod environments.
+## Folder structure
+Created a module directory so to keep all the modules for each resource and root module have main.tf where all these modules are called 
 
-It creates a resource group, a VNet with two subnets, a Key Vault with a database connection
-string, a Linux web app that reads that secret, and a storage account with a static website plus
-assets and logs containers. Key Vault, Storage and the web app are reached through private
-endpoints.
+under modules/ (each module has main.tf, variables.tf, outputs.tf, versions.tf) \
+-> vnet/                -  VNet Resource\
+-> keyvault/            -  Key Vault Resource\
+-> storage/             -  storage account and containers Resource\
+-> webapp/              -  app service plan and web app Resource\
+Under current/root directory - \
+-> main.tf              -  resource group, subnet, secret, role assignments, calls the modules \
+-> variables.tf         -  root inputs, values come from the tfvars file \
+-> outputs.tf           -  web app default hostname and storage account name \
+-> versions.tf          -  terraform and provider versions, backend \
+-> dev.tfvars           -  dev environment values \
+-> prod.tfvars          -  prod environment values \
+-> dev.backend.tfvars   -  dev state location, used at init \
+-> prod.backend.tfvars  -  prod state location, used at init
 
-## Directory structure
+### Why I organized it this way
 
-```
-tf_work/
-├── main.tf, locals.tf, variables.tf, outputs.tf, versions.tf   shared platform code and defaults
-├── environments/
-│   ├── dev/    dev.tfvars, README.md, and the files that call the platform
-│   └── prod/   prod.tfvars, README.md, and the files that call the platform
-├── modules/    one module per resource type, each with a README and examples/basic
-└── .gitignore, .tflint.hcl, .terraform-docs.yml
-```
+- vnet, key vault, storage, web app is its own module.
+- The root main.tf calls the same modules for dev and prod.
+- Dev values are in dev.tfvars and prod values are in prod.tfvars.
+- Resource names are built from the project and environment, like task-dev-rg.
 
-## How to run
-
-Run Terraform from `environments/dev` or `environments/prod`. Each folder has its own state and
-plan. See the README in each folder for the exact steps.
-
-## Key decisions
-
-| Decision | Why |
-| -------- | --- |
-| One folder per environment, calling shared code | Separate state per environment, same code everywhere. |
-| Defaults in the root `variables.tf` | tfvars files only hold required values and what differs per environment. |
-| Private endpoints, plus the machine's IP | The IP running Terraform (from `https://ipinfo.io/ip`) is the only firewall exception, so Terraform can write secrets and storage settings. Set `allow_current_ip = false` to go fully private. |
-| Secret written with `value_wo` from an ephemeral variable | The connection string is never saved in state or plan files. |
-| User-assigned identity for the web app | Its Key Vault and Storage roles exist before the app starts. |
-| Storage keys and SAS turned off | Only Microsoft Entra ID logins work. |
-| `time_sleep` after role assignments | New roles take a few minutes to start working, which avoids a 403 on first apply. |
-| Purge protection off by default, on in prod | Dev can be rebuilt with the same names; prod cannot be deleted by mistake. |
-
-## Why `for_each` for the containers, not `count`
-
-`count` tracks items by position, `for_each` by name. With `count`, removing `assets` from
-`["assets", "logs"]` shifts `logs` to position 0, so Terraform deletes and recreates it along with
-its files. With `for_each`, only `assets` is removed.
-
-## Repository config files
-
-| File | Why |
-| ---- | --- |
-| `.gitignore` | Keeps state, plans, `.terraform/` and secret tfvars out of git. The environment lock files are committed so every machine uses the same provider versions. |
-| `.tflint.hcl` | Lints all code with the core and azurerm rulesets. |
-| `.terraform-docs.yml` | Generates the Inputs and Outputs tables in each module README. |
-
-## Lint and docs
+## Commands to run
 
 ```bash
-terraform fmt -recursive
-tflint --init && tflint --recursive --config "$PWD/.tflint.hcl"
-for m in modules/*/; do terraform-docs -c .terraform-docs.yml "$m"; done
+# for dev
+export TF_VAR_database_connection_string='something'
+terraform init -reconfigure -backend-config=dev.backend.tfvars
+terraform plan -var-file=dev.tfvars
+terraform apply -var-file=dev.tfvars
+
+# for prod
+export TF_VAR_database_connection_string='something'
+terraform init -reconfigure -backend-config=prod.backend.tfvars
+terraform plan -var-file=prod.tfvars
+terraform apply -var-file=prod.tfvars
 ```
+
+
+## for_each vs count
+
+I used for_each for the storage containers, so I write
+the block once instead of copying it for each item.
+
+for_each keeps track of each item by its name. If I remove one container, only that one is
+deleted. count keeps track by position (0, 1, 2). If I remove the first item, the others move
+up one place, and Terraform deletes and recreates them.
+
+
+## Assumptions and trade-offs
+
+- No private endpoints. I am assuming  not needed for this task.
+- My public IP is allowed on Key Vault and Storage so Terraform can deploy them.
+- Assumed p project name is task, so names look like task-dev-rg.
+- created separate module for each resource like webapp , vnet, storage account and keyvault
+- Assuming dev and prod share one state storage account and use different file names inside it

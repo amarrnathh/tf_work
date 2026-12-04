@@ -1,28 +1,8 @@
-# Terraform working files
 .terraform/
 *.tfstate
 *.tfstate.*
 *.tfplan
 crash.log
-crash.*.log
-override.tf
-override.tf.json
-*_override.tf
-*_override.tf.json
-.terraformrc
-terraform.rc
-
-# Lock files are committed only for environments/dev and environments/prod, which are the folders you deploy from.
-# The repo root and the module examples are only run for linting and testing.
-/.terraform.lock.hcl
-modules/*/examples/**/.terraform.lock.hcl
-
-# Local secret overrides
 *.auto.tfvars
-secrets.tfvars
-
-# TFLint plugin cache
-.tflint.d/
-
-# macOS
 .DS_Store
+*terraform.lock.hcl
